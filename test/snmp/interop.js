@@ -1,4 +1,3 @@
-// Run from test/snmp/interop.sh against its disposable Net-SNMP agent.
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { createServer } = require("node:tls");
@@ -114,6 +113,10 @@ async function run() {
         config.snmpPrivPassphrase = "demoPriv512";
         config.snmpAuthPassphrase = "incorrectDemo";
         await poll(transport + " reject wrong authentication key", false);
+        monitor.snmp_v3_username = "maxLength";
+        config.snmpAuthPassphrase = "a".repeat(255);
+        config.snmpPrivPassphrase = "b".repeat(255);
+        await poll(transport + " 255-character authentication and privacy passphrases");
     }
     config.snmpTransport = "tls";
     monitor.tlsCa = cert("certs/agent.crt");

@@ -48,6 +48,27 @@ for (const auth of ["sha256", "sha512"]) {
     }
 }
 
+test("authentication and privacy accept 255 characters and reject longer passphrases", () => {
+    const config = {
+        snmpSecurityLevel: "authPriv",
+        snmpAuthProtocol: "sha512",
+        snmpPrivProtocol: "aes256b",
+        snmpAuthPassphrase: "a".repeat(255),
+        snmpPrivPassphrase: "b".repeat(255),
+    };
+    for (const snmpTransport of ["udp", "tcp"]) {
+        const options = (values) => getSnmpOptions({ ...monitor, getConfig: () => ({ ...values, snmpTransport }) });
+        assert.ok(monitorConfigSchema.safeParse(config).success);
+        assert.equal(options(config).user.authKey, config.snmpAuthPassphrase);
+        assert.equal(options(config).user.privKey, config.snmpPrivPassphrase);
+        for (const key of ["snmpAuthPassphrase", "snmpPrivPassphrase"]) {
+            const oversized = { ...config, [key]: config[key] + "x" };
+            assert.equal(monitorConfigSchema.safeParse(oversized).success, false);
+            assert.throws(() => options(oversized), /8 to 255/);
+        }
+    }
+});
+
 test("invalid settings fail before network I/O", () => {
     const config = { snmpSecurityLevel: "authPriv", snmpAuthProtocol: "sha512", snmpPrivProtocol: "aes256b" };
 

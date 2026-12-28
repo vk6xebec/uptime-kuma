@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Local interoperability only. Use a disposable Linux user with free loopback ports.
 set -eu
 umask 077
 root=$PWD
@@ -13,7 +12,9 @@ mkdir -p tls/certs tls/private tls/ca-certs state
 for name in manager agent untrusted; do
   openssl req -x509 -nodes -newkey rsa:2048 -keyout tls/private/$name.key -out tls/certs/$name.crt -days 1 -subj "/CN=$name" -addext subjectAltName=IP:127.0.0.1 2>/dev/null
 done
-cat >snmpd.conf <<'EOF'
+printf 'createUser maxLength SHA-512 %s AES-256 %s\n' "$(printf 'a%.0s' {1..255})" "$(printf 'b%.0s' {1..255})" >snmpd.conf
+cat >>snmpd.conf <<'EOF'
+rouser maxLength priv
 agentAddress udp:127.0.0.1:43161,tcp:127.0.0.1:43161,tlstcp:127.0.0.1:43162
 sysLocation LocalFixture
 rocommunity test-community 127.0.0.1

@@ -1281,6 +1281,7 @@
     "snmpAuthPassphrase": "Authentication passphrase",
     "snmpPrivProtocol": "Privacy protocol",
     "snmpPrivPassphrase": "Privacy passphrase",
+    "snmpPassphraseTooLong": "The passphrase would exceed 255 characters. Nothing was pasted.",
     "snmpPassphraseHelp": "Use 8 to 255 characters per passphrase. TCP excludes double quotes, backslashes, number signs and leading or trailing spaces.",
     "snmpV3Username": "SNMPv3 Username",
     "Condition": "Condition",

@@ -54,7 +54,13 @@
                 <option value="sha512">SHA-512</option>
             </select>
             <label class="form-label">{{ $t("snmpAuthPassphrase") }}</label>
-            <HiddenInput v-model="monitor.config.snmpAuthPassphrase" required />
+            <HiddenInput
+                v-model="monitor.config.snmpAuthPassphrase"
+                :maxlength="255"
+                required
+                @paste="checkPaste($event, $t('snmpPassphraseTooLong'))"
+                @input="$event.target.setCustomValidity('')"
+            />
             <template v-if="monitor.config.snmpSecurityLevel === 'authPriv'">
                 <label for="snmp-priv" class="form-label">{{ $t("snmpPrivProtocol") }}</label>
                 <select id="snmp-priv" v-model="monitor.config.snmpPrivProtocol" class="form-select mb-3">
@@ -62,7 +68,13 @@
                     <option value="aes256b">AES-256 (Blumenthal)</option>
                 </select>
                 <label class="form-label">{{ $t("snmpPrivPassphrase") }}</label>
-                <HiddenInput v-model="monitor.config.snmpPrivPassphrase" required />
+                <HiddenInput
+                    v-model="monitor.config.snmpPrivPassphrase"
+                    :maxlength="255"
+                    required
+                    @paste="checkPaste($event, $t('snmpPassphraseTooLong'))"
+                    @input="$event.target.setCustomValidity('')"
+                />
             </template>
             <div class="form-text">{{ $t("snmpPassphraseHelp") }}</div>
         </template>
@@ -79,6 +91,21 @@ config.snmpTransport ??= "udp";
 config.snmpSecurityLevel ??= "noAuthNoPriv";
 config.snmpAuthProtocol ??= "sha256";
 config.snmpPrivProtocol ??= "aes256b";
+
+/**
+ * @param {ClipboardEvent} event Passphrase paste
+ * @param {string} message Localized length warning
+ * @returns {void}
+ */
+function checkPaste(event, message) {
+    const input = event.target;
+    const selected = input.selectionEnd - input.selectionStart;
+    if (input.value.length - selected + event.clipboardData.getData("text/plain").length > input.maxLength) {
+        event.preventDefault();
+        input.setCustomValidity(message);
+        input.reportValidity();
+    }
+}
 
 /**
  * Preserve custom ports when switching between USM and TSM.
