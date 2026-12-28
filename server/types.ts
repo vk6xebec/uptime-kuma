@@ -5,6 +5,18 @@ import { z } from "zod";
  * Config keys a client may write; anything else is dropped.
  */
 export const monitorConfigSchema = z.object({
+    snmpAuthPassphrase: z.string().max(255).optional(),
+    snmpPrivPassphrase: z.string().max(255).optional(),
+    snmpTransport: z.enum(["udp", "tcp", "tls"]).optional(),
+    snmpSecurityLevel: z.enum(["noAuthNoPriv", "authNoPriv", "authPriv"]).optional(),
+    snmpAuthProtocol: z.enum(["sha256", "sha512", "sha", "sha1", "md5"]).optional(),
+    snmpPrivProtocol: z.enum(["aes", "aes128", "aes256b"]).optional(),
+    snmpNotifications: z.boolean().optional(),
+    snmpExpectHeartbeat: z.boolean().optional(),
+    snmpSecurityName: z.string().max(32).optional(),
+    snmpNotificationTransport: z.enum(["udp", "tcp", "tlstcp", "dtlsudp"]).optional(),
+    snmpDownOid: z.string().max(512).optional(),
+    snmpUpOid: z.string().max(512).optional(),
     systemServiceName: z.string().max(255).optional(),
 });
 

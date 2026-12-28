@@ -66,6 +66,8 @@ const zlib = require("node:zlib");
 const { promisify } = require("node:util");
 const brotliCompress = promisify(zlib.brotliCompress);
 const DomainExpiry = require("./domain_expiry");
+const { getSnmpOptions } = require("../snmp-options");
+const { notificationRule } = require("../snmp-notification");
 const { monitorConfigSchema } = require("../types");
 
 const rootCertificates = rootCertificatesFingerprints();
@@ -233,7 +235,7 @@ class Monitor extends BeanModel {
             responseMaxLength: this.response_max_length ?? RESPONSE_BODY_LENGTH_DEFAULT,
 
             // Extensible per monitor type settings
-            config: this.getConfig(),
+            config: { ...this.getConfig() },
         };
 
         if (includeSensitiveData) {
@@ -276,6 +278,10 @@ class Monitor extends BeanModel {
             };
         }
 
+        if (!includeSensitiveData) {
+            delete data.config.snmpAuthPassphrase;
+            delete data.config.snmpPrivPassphrase;
+        }
         data.includeSensitiveData = includeSensitiveData;
         return data;
     }
@@ -1191,6 +1197,15 @@ class Monitor extends BeanModel {
             }
         };
 
+        // Event-only notification sources can remain quiet indefinitely.
+        if (
+            this.type === "push" &&
+            this.getConfigValue("snmpNotifications") &&
+            !this.getConfigValue("snmpExpectHeartbeat")
+        ) {
+            return;
+        }
+
         // Delay Push Type
         if (this.type === "push") {
             scheduleHeartbeat(() => {
@@ -1750,6 +1765,27 @@ class Monitor extends BeanModel {
      * @throws {Error} If validation fails
      */
     validate() {
+        if (this.type === "snmp") {
+            const { user, transport } = getSnmpOptions(this);
+            const config = this.getConfig();
+            if (!user?.authKey) {
+                delete config.snmpAuthPassphrase;
+            }
+            if (!user?.privKey) {
+                delete config.snmpPrivPassphrase;
+            }
+            this.setConfig(config);
+            if (this.snmpVersion === "3") {
+                this.radiusPassword = null;
+            }
+            if (transport !== "tls") {
+                this.tlsCert = this.tlsKey = this.tlsCa = null;
+            }
+        }
+        if (this.type === "push" && this.getConfigValue("snmpNotifications")) {
+            notificationRule(this.getConfig());
+        }
+
         if (this.interval < MIN_INTERVAL_SECOND) {
             throw new Error(`Interval cannot be less than ${MIN_INTERVAL_SECOND} seconds`);
         }

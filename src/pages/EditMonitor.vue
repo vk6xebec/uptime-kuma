@@ -262,9 +262,74 @@
 
                             <!-- Push URL -->
                             <div v-if="monitor.type === 'push'" class="my-3">
+                                <div class="form-check mb-3">
+                                    <input
+                                        id="snmp-notifications"
+                                        v-model="monitor.config.snmpNotifications"
+                                        type="checkbox"
+                                        class="form-check-input"
+                                    />
+                                    <label for="snmp-notifications" class="form-check-label">
+                                        {{ $t("snmpNotifications") }}
+                                    </label>
+                                </div>
+                                <template v-if="monitor.config.snmpNotifications">
+                                    <label class="form-label" for="snmp-security-name">
+                                        {{ $t("snmpSecurityName") }}
+                                    </label>
+                                    <input
+                                        id="snmp-security-name"
+                                        v-model.trim="monitor.config.snmpSecurityName"
+                                        class="form-control mb-3"
+                                        maxlength="32"
+                                        required
+                                    />
+                                    <label class="form-label" for="snmp-transport">
+                                        {{ $t("snmpNotificationTransport") }}
+                                    </label>
+                                    <select
+                                        id="snmp-transport"
+                                        v-model="monitor.config.snmpNotificationTransport"
+                                        class="form-select mb-3"
+                                        required
+                                    >
+                                        <option value="udp">UDP (USM)</option>
+                                        <option value="tcp">TCP (USM)</option>
+                                        <option value="tlstcp">TLS 1.3 / 1.2 (TSM)</option>
+                                        <option value="dtlsudp">DTLS 1.3 / 1.2 (TSM)</option>
+                                    </select>
+                                    <label for="snmp-down-oid" class="form-label">{{ $t("snmpDownOid") }}</label>
+                                    <input
+                                        id="snmp-down-oid"
+                                        v-model.trim="monitor.config.snmpDownOid"
+                                        class="form-control mb-3"
+                                        placeholder="1.3.6.1.6.3.1.1.5.3"
+                                        required
+                                    />
+                                    <label for="snmp-up-oid" class="form-label">{{ $t("snmpUpOid") }}</label>
+                                    <input
+                                        id="snmp-up-oid"
+                                        v-model.trim="monitor.config.snmpUpOid"
+                                        class="form-control mb-3"
+                                        placeholder="1.3.6.1.6.3.1.1.5.4"
+                                        required
+                                    />
+                                    <div class="form-check mb-3">
+                                        <input
+                                            id="snmp-expire"
+                                            v-model="monitor.config.snmpExpectHeartbeat"
+                                            type="checkbox"
+                                            class="form-check-input"
+                                        />
+                                        <label for="snmp-expire" class="form-check-label">
+                                            {{ $t("snmpExpectHeartbeat") }}
+                                        </label>
+                                    </div>
+                                    <p class="form-text">{{ $t("snmpReceiverHelp") }}</p>
+                                </template>
                                 <label for="push-url" class="form-label">{{ $t("PushUrl") }}</label>
                                 <CopyableInput id="push-url" v-model="pushURL" type="url" disabled="disabled" />
-                                <div class="form-text">
+                                <div v-if="!monitor.config.snmpNotifications" class="form-text">
                                     {{ $t("needPushEvery", [monitor.interval]) }}
                                     <br />
                                     {{ $t("pushOptionalParams", ["status, msg, ping"]) }}
@@ -756,7 +821,7 @@
                             </div>
 
                             <!-- SNMP Monitor Type -->
-                            <div v-if="monitor.type === 'snmp'" class="my-3">
+                            <div v-if="monitor.type === 'snmp' && monitor.snmpVersion !== '3'" class="my-3">
                                 <label for="snmp_community_string" class="form-label">
                                     {{ $t("Community String") }}
                                 </label>
@@ -793,26 +858,18 @@
 
                             <div v-if="monitor.type === 'snmp'" class="my-3">
                                 <label for="snmp_version" class="form-label">{{ $t("SNMP Version") }}</label>
-                                <select id="snmp_version" v-model="monitor.snmpVersion" class="form-select">
+                                <select
+                                    id="snmp_version"
+                                    v-model="monitor.snmpVersion"
+                                    class="form-select"
+                                    @change="monitor.config.snmpSecurityLevel ??= 'authPriv'"
+                                >
                                     <option value="1">SNMPv1</option>
                                     <option value="2c">SNMPv2c</option>
                                     <option value="3">SNMPv3</option>
                                 </select>
                             </div>
-                            <div v-if="monitor.type === 'snmp' && monitor.snmpVersion === '3'" class="my-3">
-                                <label for="snmp_v3_username" class="form-label">
-                                    {{ $t("snmpV3Username") }}
-                                </label>
-
-                                <input
-                                    id="snmp_v3_username"
-                                    v-model="monitor.snmpV3Username"
-                                    type="text"
-                                    class="form-control"
-                                    placeholder="SNMPv3 username"
-                                    required
-                                />
-                            </div>
+                            <SnmpV3 v-if="monitor.type === 'snmp' && monitor.snmpVersion === '3'" v-model="monitor" />
 
                             <div v-if="monitor.type === 'smtp'" class="my-3">
                                 <label for="smtp_security" class="form-label">{{ $t("SMTP Security") }}</label>
@@ -3298,6 +3355,7 @@ import {
 import { timeDurationFormatter } from "../util-frontend";
 import isFQDN from "validator/lib/isFQDN";
 import isIP from "validator/lib/isIP";
+import SnmpV3 from "../components/SnmpV3.vue";
 import HiddenInput from "../components/HiddenInput.vue";
 import EditMonitorConditions from "../components/EditMonitorConditions.vue";
 
@@ -3384,6 +3442,7 @@ const monitorDefaults = {
 export default {
     components: {
         HiddenInput,
+        SnmpV3,
         ActionSelect,
         ProxyDialog,
         CopyableInput,
@@ -3524,7 +3583,8 @@ export default {
         },
 
         pushURL() {
-            return this.$root.baseURL + "/api/push/" + this.monitor.pushToken + "?status=up&msg=OK&ping=";
+            const url = this.$root.baseURL + "/api/push/" + this.monitor.pushToken;
+            return this.monitor.config?.snmpNotifications ? url : url + "?status=up&msg=OK&ping=";
         },
 
         protoServicePlaceholder() {
@@ -4075,6 +4135,7 @@ message HealthCheckResponse {
             if (this.isAdd) {
                 this.monitor = {
                     ...monitorDefaults,
+                    config: {},
                     ping_count: 3,
                     ping_numeric: true,
                     packetSize: 56,
