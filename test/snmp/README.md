@@ -10,7 +10,9 @@ Choose SNMP in the monitor editor. Enter the agent hostname, a numeric OID and t
 
 For older devices, **SHA** and **SHA1** select the same HMAC-SHA-1-96 protocol. **AES** and **AES-128** select the same AES-128-CFB privacy protocol. Selecting MD5, SHA or SHA1 displays a warning. Prefer SHA-256 or SHA-512 when supported. A failed poll never retries with a weaker algorithm. See [RFC 7860](https://www.rfc-editor.org/rfc/rfc7860.html) and [RFC 3826](https://www.rfc-editor.org/rfc/rfc3826.html).
 
-Blumenthal describes the AES-256 key extension. SHA-256 and SHA-512 are separate authentication choices. TLS uses certificate-based transport security as described in [RFC 6353](https://www.rfc-editor.org/rfc/rfc6353) and [RFC 9456](https://www.rfc-editor.org/rfc/rfc9456). Switching to TLS replaces USM for that monitor. There is no automatic fallback.
+Blumenthal describes the AES-256 key extension. SHA-256 and SHA-512 are separate authentication choices. TLS uses certificate-based transport security as described in [RFC 6353](https://www.rfc-editor.org/rfc/rfc6353) and [RFC 9456](https://www.rfc-editor.org/rfc/rfc9456). Switching to TLS replaces USM for that monitor. The client keeps mutual TLS 1.3 and never retries over plaintext or an older TLS version.
+
+**Hybrid key exchange is preferred when available.** The native client uses the [OpenSSL group defaults](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/). With OpenSSL 3.5 or later and compatible peers, this allows X25519MLKEM768. Devices without hybrid support can negotiate classical key exchange such as X25519 in the same TLS 1.3 handshake. Actual selection depends on both peers and their cryptographic policies. Check the negotiated group to confirm hybrid use.
 
 ## Server requirements
 
