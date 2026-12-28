@@ -49,6 +49,29 @@ describe("readTlsInfo()", () => {
         assert.strictEqual(info.valid, false);
     });
 
+    test("reports the negotiated key exchange separately from the cipher", () => {
+        const info = readTlsInfo(
+            {
+                authorized: true,
+                getProtocol: () => "TLSv1.3",
+                getCipher: () => ({
+                    name: "TLS_AES_256_GCM_SHA384",
+                    version: "TLSv1.3",
+                    standardName: "TLS_AES_256_GCM_SHA384",
+                }),
+                getEphemeralKeyInfo: () => ({ name: "X25519MLKEM768", type: "TLSGroup", size: 0 }),
+                alpnProtocol: "h2",
+            },
+            "example.com",
+            deps(true).deps
+        );
+        assert.strictEqual(info.group, "X25519MLKEM768");
+        assert.strictEqual(info.protocol, "TLSv1.3");
+        assert.strictEqual(info.cipher, "TLS_AES_256_GCM_SHA384");
+        assert.strictEqual(info.alpn, "h2");
+        assert.strictEqual(readTlsInfo({}, "example.com", deps(true).deps).group, undefined);
+    });
+
     test("keeps a hostname mismatch", () => {
         const { deps: helpers } = deps(false);
 

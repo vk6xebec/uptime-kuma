@@ -1,5 +1,6 @@
 const { describe, test } = require("node:test");
 const assert = require("node:assert");
+const zlib = require("node:zlib");
 const Monitor = require("../../server/model/monitor");
 const Heartbeat = require("../../server/model/heartbeat");
 const { RESPONSE_BODY_LENGTH_DEFAULT } = require("../../src/util");
@@ -21,7 +22,20 @@ describe("Monitor response saving", () => {
         const bean = {};
         await monitor.saveResponseData(bean, "abcdef");
 
+        assert.ok(bean.response.startsWith("zstd:"));
+        assert.strictEqual(
+            zlib.zstdDecompressSync(Buffer.from(bean.response.slice(5), "base64")).toString(),
+            "abcde... (truncated)"
+        );
         assert.strictEqual(await Heartbeat.decodeResponseValue(bean.response), "abcde... (truncated)");
+    });
+
+    test("existing Brotli, empty and unreadable values still load", async () => {
+        const legacy = zlib.brotliCompressSync(Buffer.from("historical 🌍")).toString("base64");
+        assert.strictEqual(await Heartbeat.decodeResponseValue(legacy), "historical 🌍");
+        for (const value of [null, "", "zstd:invalid", "uncompressed text"]) {
+            assert.strictEqual(await Heartbeat.decodeResponseValue(value), value);
+        }
     });
 
     test("saveResponseData stringifies objects", async () => {

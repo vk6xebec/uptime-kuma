@@ -1,6 +1,7 @@
 const { BeanModel } = require("redbean-node/dist/bean-model");
 const zlib = require("node:zlib");
 const { promisify } = require("node:util");
+const zstdDecompress = promisify(zlib.zstdDecompress);
 const brotliDecompress = promisify(zlib.brotliDecompress);
 
 /**
@@ -73,7 +74,9 @@ class Heartbeat extends BeanModel {
         }
 
         try {
-            // Offload brotli decode from main event loop to libuv thread pool
+            if (response.startsWith("zstd:")) {
+                return (await zstdDecompress(Buffer.from(response.slice(5), "base64"))).toString("utf8");
+            }
             return (await brotliDecompress(Buffer.from(response, "base64"))).toString("utf8");
         } catch (error) {
             return response;

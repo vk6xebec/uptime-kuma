@@ -1,11 +1,9 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import visualizer from "rollup-plugin-visualizer";
-import viteCompression from "vite-plugin-compression";
+import { compressAssets } from "./extra/compress-assets.mjs";
 import postCssScss from "postcss-scss";
 import postcssRTLCSS from "postcss-rtlcss";
-
-const viteCompressionFilter = /\.(js|mjs|json|css|html|svg)$/i;
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -21,14 +19,13 @@ export default defineConfig({
         visualizer({
             filename: "tmp/dist-stats.html",
         }),
-        viteCompression({
-            algorithm: "gzip",
-            filter: viteCompressionFilter,
-        }),
-        viteCompression({
-            algorithm: "brotliCompress",
-            filter: viteCompressionFilter,
-        }),
+        {
+            name: "compress-assets",
+            apply: "build",
+            async writeBundle({ dir }) {
+                await compressAssets(dir);
+            },
+        },
     ],
     css: {
         postcss: {

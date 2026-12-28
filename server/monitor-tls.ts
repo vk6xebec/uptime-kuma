@@ -4,6 +4,10 @@ import type { TLSSocket } from "node:tls";
 /** Minimal TLS socket shape needed for the certificate info */
 export interface TlsSocketLike {
     authorized?: boolean;
+    getProtocol?: TLSSocket["getProtocol"];
+    getCipher?: TLSSocket["getCipher"];
+    getEphemeralKeyInfo?: TLSSocket["getEphemeralKeyInfo"];
+    alpnProtocol?: TLSSocket["alpnProtocol"];
 }
 
 export interface TlsInfoResult {
@@ -37,6 +41,12 @@ export function readTlsInfo(
 ): TlsInfoResult {
     const info = deps.checkCertificate(tlsSocket);
     info.valid = tlsSocket.authorized || false;
+    const key = tlsSocket.getEphemeralKeyInfo?.();
+    const cipher = tlsSocket.getCipher?.();
+    info.protocol = tlsSocket.getProtocol?.() || undefined;
+    info.cipher = cipher?.standardName || cipher?.name;
+    info.group = key && "name" in key ? key.name : undefined;
+    info.alpn = tlsSocket.alpnProtocol || undefined;
     info.hostnameMatchMonitorUrl = deps.checkCertificateHostname(info.certInfo.raw, hostname);
     return info;
 }

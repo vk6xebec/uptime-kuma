@@ -121,6 +121,7 @@ export class UptimeKumaServer {
         UptimeKumaServer.monitorTypeList["real-browser"] = new RealBrowserMonitorType();
         UptimeKumaServer.monitorTypeList["ping"] = new PingMonitorType();
         UptimeKumaServer.monitorTypeList["tailscale-ping"] = new TailscalePing();
+        UptimeKumaServer.monitorTypeList["http3"] = new Http3MonitorType();
         UptimeKumaServer.monitorTypeList["websocket-upgrade"] = new WebSocketMonitorType();
         UptimeKumaServer.monitorTypeList["dns"] = new DnsMonitorType();
         UptimeKumaServer.monitorTypeList["postgres"] = new PostgresMonitorType();
@@ -656,6 +657,7 @@ export async function getInfo(hideVersion = false) {
 const { RealBrowserMonitorType } = require("./monitor-types/real-browser-monitor-type");
 const { PingMonitorType } = require("./monitor-types/ping");
 const { TailscalePing } = require("./monitor-types/tailscale-ping");
+const { Http3MonitorType } = require("./monitor-types/http3");
 const { WebSocketMonitorType } = require("./monitor-types/websocket-upgrade");
 const { DnsMonitorType } = require("./monitor-types/dns");
 const { PostgresMonitorType } = require("./monitor-types/postgres");

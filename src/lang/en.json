@@ -1,5 +1,9 @@
 {
     "languageName": "English",
+    "tlsCipher": "Cipher suite",
+    "tlsGroup": "Key exchange group",
+    "http3Strict": "Require HTTP/3",
+    "http3Help": "Requires curl with HTTP/3. Checks a verified HTTPS GET without following redirects. By default HTTP/2 or HTTP/1.1 fallback is reported.",
     "setupDatabaseChooseDatabase": "Which database would you like to use?",
     "setupDatabaseEmbeddedMariaDB": "You don't need to set anything. This Docker image has embedded and configured MariaDB for you automatically. Uptime Kuma will connect to this database via Unix socket.",
     "setupDatabaseMariaDB": "Connect to an external MariaDB database. You need to set the database connection information.",

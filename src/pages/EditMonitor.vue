@@ -38,6 +38,7 @@
                                     <!-- Unsorted, since HTTP is commonly used -->
                                     <optgroup :label="$t('General Monitor Type')">
                                         <option value="http">HTTP(s)</option>
+                                        <option value="http3">HTTP/3</option>
                                         <option value="keyword">HTTP(s) - {{ $t("Keyword") }}</option>
                                         <option value="port">TCP Port</option>
                                         <option value="ping">Ping</option>
@@ -194,6 +195,7 @@
                                     monitor.type === 'http' ||
                                     monitor.type === 'keyword' ||
                                     monitor.type === 'json-query' ||
+                                    monitor.type === 'http3' ||
                                     monitor.type === 'real-browser'
                                 "
                                 class="my-3"
@@ -204,10 +206,27 @@
                                     v-model="monitor.url"
                                     type="url"
                                     class="form-control"
-                                    :pattern="monitor.type !== 'websocket-upgrade' ? 'https?://.+' : 'wss?://.+'"
+                                    :pattern="
+                                        monitor.type === 'http3'
+                                            ? 'https://.+'
+                                            : monitor.type !== 'websocket-upgrade'
+                                              ? 'https?://.+'
+                                              : 'wss?://.+'
+                                    "
                                     required
                                     data-testid="url-input"
                                 />
+                            </div>
+
+                            <div v-if="monitor.type === 'http3'" class="form-check my-3">
+                                <input
+                                    id="http3-strict"
+                                    v-model="monitor.config.http3Strict"
+                                    type="checkbox"
+                                    class="form-check-input"
+                                />
+                                <label for="http3-strict" class="form-check-label">{{ $t("http3Strict") }}</label>
+                                <div class="form-text">{{ $t("http3Help") }}</div>
                             </div>
 
                             <template v-if="monitor.type === 'websocket-upgrade'">
