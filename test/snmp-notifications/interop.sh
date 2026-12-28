@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# SA-11. Run unprivileged on Linux. All credential material is synthetic.
 set -euo pipefail
 umask 077
 root=$PWD
@@ -91,14 +90,12 @@ oid=1.3.6.1.6.3.1.1.5
 send "${trapArgs[@]}" "$endpoint" 123 "$oid.3" || { tail -8 receiver.log; exit 1; }
 for attempt in {1..60}; do [[ -s received ]] && break; sleep .1; done
 grep -qx 'TRAP down' received || { tail -8 receiver.log; exit 1; }
-# -Ci requires an actual response. A successful local send alone cannot pass.
 send -Ci "$endpoint" 345 "$oid.4" || { tail -8 receiver.log; exit 1; }
 for attempt in {1..60}; do grep -qx 'INFORM up' received && break; sleep .1; done
 diff -u <(printf 'TRAP down\nINFORM up\n') received
 echo "PASS $transport $bits TRAP down, INFORM up and acknowledged"
 
 if [[ $transport == udp || $transport == tcp ]]; then
-    # The same valid user without privacy must not reach the handler.
     timeout 6 snmptrap -v3 -l authNoPriv "${security[@]}" "${trapArgs[@]}" "$endpoint" 400 "$oid.3"
     sleep .5
     test "$(wc -l < received)" -eq 2

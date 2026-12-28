@@ -1,4 +1,3 @@
-// SA-11. Local integration sink. Accept only the expected synthetic notification pair.
 const { createServer } = require("node:http");
 const { appendFileSync, writeFileSync } = require("node:fs");
 const { matchNotification } = require("../../server/snmp-notification");

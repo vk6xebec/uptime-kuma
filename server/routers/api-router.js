@@ -404,7 +404,6 @@ router.all("/api/push/:pushToken", async (request, response) => {
             throw new Error("SNMP notifications are disabled");
         }
         const statusFromParam = statusString === "up" ? UP : DOWN;
-        // Only explicit DOWN transitions bypass retry logic.
         const isExplicitDown = statusString === "down";
         const previousHeartbeat = await Monitor.getPreviousHeartbeat(monitor.id);
 
@@ -437,8 +436,6 @@ router.all("/api/push/:pushToken", async (request, response) => {
         }
         // If the status doesn't change through this dont save if too young
         if (previousHeartbeat && bean.status === previousHeartbeat.status) {
-            // Event-only sources have no next scheduled heartbeat. Coalesce repeated
-            // notifications in the interval, but always preserve a state change.
             if (snmp && previousHeartbeat.msg === msg && bean.duration >= 0 && bean.duration < monitor.interval) {
                 return response.json({ ok: true, msg: "duplicate notification" });
             }

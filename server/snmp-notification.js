@@ -1,5 +1,3 @@
-// AC-3, SI-10. A trusted snmptrapd authenticates the wire message. Kuma
-// independently checks which identity, transport and OIDs may change state.
 const { z } = require("zod");
 
 const oid = z

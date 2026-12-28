@@ -1,5 +1,4 @@
-// AC-6 / SI-10. This process is a local Net-SNMP traphandle, never a network
-// listener. Only invoke it from an authUser execute rule requiring priv.
+// Only invoke from an snmptrapd authUser execute rule requiring priv.
 const { readFile, stat } = require("node:fs/promises");
 
 /**
