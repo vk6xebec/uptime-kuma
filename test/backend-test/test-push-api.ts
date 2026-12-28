@@ -13,6 +13,7 @@ import { UptimeKumaServer } from "../../server/uptime-kuma-server";
 
 const require = createRequire(import.meta.url);
 const { R } = require("redbean-node");
+const { Prometheus } = require("../../server/prometheus");
 const { Notification } = require("../../server/notification");
 const { DOWN, UP } = require("../../src/util");
 
@@ -33,6 +34,7 @@ test("Push API", async (t) => {
         }
 
         await testDb.create();
+        await Prometheus.init();
         Notification.init();
 
         notificationServer = http.createServer((request, response) => {
@@ -87,6 +89,7 @@ test("Push API", async (t) => {
         const { default: apiRouter } = await import("../../server/routers/api-router");
         const app = express();
         app.set("query parser", UptimeKumaServer.getInstance().app.get("query parser"));
+        app.use(express.json());
         app.use(apiRouter);
         apiServer = app.listen(0, "127.0.0.1");
         await new Promise((resolve) => apiServer.once("listening", resolve));
@@ -116,5 +119,47 @@ test("Push API", async (t) => {
         assert.strictEqual(latest.status, UP);
         assert.strictEqual(latest.msg, "FIRST");
         assert.strictEqual(notificationHits.length, 1, "the stored heartbeat must notify once");
+    });
+
+    await t.test("SNMP notifications map approved OIDs to stored alarms and recoveries", async () => {
+        const monitor = await R.load("monitor", monitorID);
+        const url = `${baseUrl}/api/push/${pushToken}`;
+        const { forward } = require("../../extra/snmp-notifications/forward");
+        const alarm = { name: "fixture", kind: "TRAP", transport: "tcp", oid: "1.3.6.1.6.3.1.1.5.3" };
+        await assert.rejects(forward(url, alarm));
+        monitor.applyClientConfig({
+            snmpNotifications: true,
+            snmpSecurityName: "fixture",
+            snmpNotificationTransport: "tcp",
+            snmpDownOid: "1.3.6.1.6.3.1.1.5.3",
+            snmpUpOid: "1.3.6.1.6.3.1.1.5.4",
+        });
+        await R.store(monitor);
+        await monitor.start();
+        assert.equal(monitor.nextHeartbeatTime, null);
+        await monitor.stop();
+        const latest = () => R.findOne("heartbeat", " monitor_id = ? ORDER BY id DESC", [monitorID]);
+        assert.equal((await fetch(url + "?status=up")).status, 404);
+        await assert.rejects(forward(url, { ...alarm, name: "wrong" }));
+        await assert.rejects(forward(url, { ...alarm, transport: "udp" }));
+        await assert.rejects(forward(url, { ...alarm, status: "up" }));
+        assert.equal((await latest()).status, UP);
+        await forward(url, alarm);
+        const down = await latest();
+        assert.equal(down.status, DOWN);
+        assert.match(down.msg, /SNMPv3 TRAP/);
+        await forward(url, alarm);
+        assert.equal((await latest()).id, down.id);
+        await forward(url, { ...alarm, kind: "INFORM", oid: "1.3.6.1.6.3.1.1.5.4" });
+        assert.equal((await latest()).status, UP);
+        assert.equal(notificationHits.length, 3);
+
+        monitor.applyClientConfig({ ...monitor.getConfig(), snmpExpectHeartbeat: true });
+        await monitor.start();
+        try {
+            assert.ok(monitor.nextHeartbeatTime);
+        } finally {
+            await monitor.stop();
+        }
     });
 });

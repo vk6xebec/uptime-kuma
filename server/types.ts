@@ -11,6 +11,12 @@ export const monitorConfigSchema = z.object({
     snmpSecurityLevel: z.enum(["noAuthNoPriv", "authNoPriv", "authPriv"]).optional(),
     snmpAuthProtocol: z.enum(["sha256", "sha512", "sha", "sha1", "md5"]).optional(),
     snmpPrivProtocol: z.enum(["aes", "aes128", "aes256b"]).optional(),
+    snmpNotifications: z.boolean().optional(),
+    snmpExpectHeartbeat: z.boolean().optional(),
+    snmpSecurityName: z.string().max(32).optional(),
+    snmpNotificationTransport: z.enum(["udp", "tcp", "tlstcp", "dtlsudp"]).optional(),
+    snmpDownOid: z.string().max(512).optional(),
+    snmpUpOid: z.string().max(512).optional(),
     systemServiceName: z.string().max(255).optional(),
 });
 
