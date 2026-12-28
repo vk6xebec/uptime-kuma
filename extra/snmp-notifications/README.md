@@ -80,6 +80,14 @@ See the isolated `OPENSSL_CONF` profiles in the test script. Verify that
 label only. Certificate transport uses negotiated cipher suites. The USM
 authentication and privacy choices apply to the UDP and TCP profiles.
 
+**Hybrid key exchange is preferred when available.** Leave the
+[OpenSSL group defaults](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/)
+in place on compatible Net-SNMP peers. These allow X25519MLKEM768 with
+hybrid-capable peers and classical X25519 with older peers, while keeping
+TLS or DTLS at version 1.3. Both peers and their cryptographic policies
+affect the selection. Verify the negotiated group at the receiver. The
+cipher suite alone cannot confirm hybrid key exchange.
+
 ## Verify
 
 From the checkout root on Linux with dependencies installed, put matching
