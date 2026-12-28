@@ -19,6 +19,7 @@ const { getSessionFromHeaders } = require("../better-auth");
 const { z } = require("zod");
 const { createDocument } = require("zod-openapi");
 const { apiReference } = require("@scalar/express-api-reference");
+const { matchNotification } = require("../snmp-notification");
 const checkVersion = require("../check-version");
 
 const apiPaths = {};
@@ -376,11 +377,6 @@ router.all("/api/push/:pushToken", async (request, response) => {
         let msg = request.query.msg || "OK";
         let ping = parseFloat(request.query.ping) || null;
         let statusString = request.query.status || "up";
-        const statusFromParam = statusString === "up" ? UP : DOWN;
-
-        // Check if status=down was explicitly provided (not defaulting to "up")
-        // When explicitly pushing down, bypass retry logic and go directly to DOWN
-        const isExplicitDown = request.query.status === "down";
 
         // Validate ping value - max 100 billion ms (~3.17 years)
         // Fits safely in both BIGINT and FLOAT(20,2)
@@ -395,6 +391,21 @@ router.all("/api/push/:pushToken", async (request, response) => {
             throw new Error("Monitor not found or not active.");
         }
 
+        const snmp = monitor.type === "push" && monitor.getConfigValue("snmpNotifications");
+        if (snmp) {
+            if (request.method !== "POST" || !request.is("application/json")) {
+                throw new Error("Expected an SNMP notification");
+            }
+            const event = matchNotification(monitor.getConfig(), request.body);
+            msg = event.msg;
+            statusString = event.status;
+            ping = null;
+        } else if (request.get("X-Kuma-SNMP") === "1") {
+            throw new Error("SNMP notifications are disabled");
+        }
+        const statusFromParam = statusString === "up" ? UP : DOWN;
+        // Only explicit DOWN transitions bypass retry logic.
+        const isExplicitDown = statusString === "down";
         const previousHeartbeat = await Monitor.getPreviousHeartbeat(monitor.id);
 
         let isFirstBeat = true;
@@ -426,6 +437,11 @@ router.all("/api/push/:pushToken", async (request, response) => {
         }
         // If the status doesn't change through this dont save if too young
         if (previousHeartbeat && bean.status === previousHeartbeat.status) {
+            // Event-only sources have no next scheduled heartbeat. Coalesce repeated
+            // notifications in the interval, but always preserve a state change.
+            if (snmp && previousHeartbeat.msg === msg && bean.duration >= 0 && bean.duration < monitor.interval) {
+                return response.json({ ok: true, msg: "duplicate notification" });
+            }
             const nextHeartbeatTime = server.monitorList[monitor.id]?.nextHeartbeatTime;
             const nextHeartbeatMillis = dayjs(nextHeartbeatTime).valueOf();
             const intervalStartMillis = nextHeartbeatMillis - monitor.interval * 1000;
