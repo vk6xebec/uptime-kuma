@@ -4,7 +4,7 @@
         <select id="snmp-transport" v-model="monitor.config.snmpTransport" class="form-select" @change="updatePort">
             <option value="udp">UDP (USM)</option>
             <option value="tcp">TCP (USM)</option>
-            <option value="tls">TLS 1.3 (TSM)</option>
+            <option value="tls">TLS 1.3 / 1.2 (TSM)</option>
         </select>
         <div v-if="monitor.config.snmpTransport !== 'udp'" class="form-text">{{ $t("snmpNativeHelp") }}</div>
     </div>

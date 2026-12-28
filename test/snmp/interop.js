@@ -43,7 +43,6 @@ async function poll(label, allow = true) {
  */
 async function checkVersion(version) {
     let protocol;
-    let rejected;
     const peer = createServer(
         {
             cert: monitor.tlsCa,
@@ -59,21 +58,13 @@ async function checkVersion(version) {
             socket.destroy();
         }
     );
-    peer.on("tlsClientError", (error) => {
-        rejected = error.code;
-    });
     await new Promise((resolve, reject) => peer.once("error", reject).listen(0, "127.0.0.1", resolve));
     try {
         monitor.port = peer.address().port;
         // This peer intentionally sends no SNMP response.
         await assert.rejects(new SNMPMonitorType().check(monitor, {}));
-        if (version === "TLSv1.3") {
-            assert.equal(protocol, version);
-        } else {
-            assert.equal(protocol, undefined);
-            assert.match(rejected, /UNSUPPORTED_PROTOCOL|PROTOCOL_VERSION/);
-        }
-        console.log("PASS", version, protocol || rejected);
+        assert.equal(protocol, version);
+        console.log("PASS", version, protocol);
     } finally {
         peer.close();
     }
@@ -135,7 +126,7 @@ async function run() {
     await checkVersion("TLSv1.3");
     await checkVersion("TLSv1.2");
     monitor.port = 43162;
-    await poll("mutual TLS 1.3 GET");
+    await poll("mutual " + process.env.SNMP_TEST_TLS + " GET");
     monitor.tlsCa = cert("certs/untrusted.crt");
     await poll("reject wrong agent certificate", false);
 }

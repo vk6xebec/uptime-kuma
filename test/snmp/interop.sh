@@ -35,15 +35,17 @@ rouser oldMd5 priv
 certSecName 10 manager --cn
 rouser -s tsm manager priv
 EOF
-cat > openssl.cnf <<'EOF'
+export SNMP_TEST_TLS=${SNMP_TEST_TLS:-TLSv1.3}
+[[ $SNMP_TEST_TLS == TLSv1.3 || $SNMP_TEST_TLS == TLSv1.2 ]]
+cat > openssl.cnf <<EOF
 openssl_conf = init
 [init]
 ssl_conf = ssl
 [ssl]
 system_default = policy
 [policy]
-MinProtocol = TLSv1.3
-MaxProtocol = TLSv1.3
+MinProtocol = $SNMP_TEST_TLS
+MaxProtocol = $SNMP_TEST_TLS
 EOF
 OPENSSL_CONF="$dir/openssl.cnf" snmpd -I -smux -f -Lo -C -c "$dir/snmpd.conf" -p "$dir/agent.pid" > log 2>&1 &
 agent=$!

@@ -111,7 +111,7 @@ ssl_conf = ssl
 [ssl]
 system_default = policy
 [policy]
-MinProtocol = TLSv1.3
+MinProtocol = TLSv1.2
 MaxProtocol = TLSv1.3
 `
     );
