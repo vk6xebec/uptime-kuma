@@ -64,7 +64,7 @@ const https = require("https");
 const http = require("http");
 const zlib = require("node:zlib");
 const { promisify } = require("node:util");
-const brotliCompress = promisify(zlib.brotliCompress);
+const zstdCompress = promisify(zlib.zstdCompress);
 const DomainExpiry = require("./domain_expiry");
 const { monitorConfigSchema } = require("../types");
 
@@ -1226,8 +1226,7 @@ class Monitor extends BeanModel {
             responseData = responseData.substring(0, maxSize) + "... (truncated)";
         }
 
-        // Offload brotli compression from main event loop to libuv thread pool
-        bean.response = (await brotliCompress(Buffer.from(responseData, "utf8"))).toString("base64");
+        bean.response = "zstd:" + (await zstdCompress(Buffer.from(responseData, "utf8"))).toString("base64");
     }
 
     /**

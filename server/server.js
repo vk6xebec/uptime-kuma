@@ -109,7 +109,7 @@ log.info("server", "Loading modules");
 
 log.debug("server", "Importing express");
 const express = require("express");
-const expressStaticGzip = require("express-static-gzip");
+const compressedAssets = require("./compressed-assets");
 log.debug("server", "Importing redbean-node");
 const { R } = require("redbean-node");
 log.debug("server", "Importing http-graceful-shutdown");
@@ -343,12 +343,7 @@ app.use(function (req, res, next) {
         (req, res, next) => getPrometheusAPIMiddleware()(req, res, next)
     );
 
-    app.use(
-        "/",
-        expressStaticGzip("dist", {
-            enableBrotli: true,
-        })
-    );
+    app.use("/", compressedAssets("dist"));
 
     // ./data/upload
     app.use("/upload", express.static(Database.uploadDir));

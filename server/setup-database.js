@@ -1,6 +1,6 @@
 const express = require("express");
 const { log } = require("../src/util");
-const expressStaticGzip = require("express-static-gzip");
+const compressedAssets = require("./compressed-assets");
 const fs = require("fs");
 const path = require("path");
 const Database = require("./database");
@@ -292,12 +292,7 @@ class SetupDatabase {
                 }
             });
 
-            app.use(
-                "/",
-                expressStaticGzip("dist", {
-                    enableBrotli: true,
-                })
-            );
+            app.use("/", compressedAssets("dist"));
 
             app.get("*", async (_request, response) => {
                 response.send(this.server.indexHTML);
