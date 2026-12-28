@@ -52,7 +52,17 @@
             <select id="snmp-auth" v-model="monitor.config.snmpAuthProtocol" class="form-select mb-3">
                 <option value="sha256">SHA-256</option>
                 <option value="sha512">SHA-512</option>
+                <option value="sha">SHA (SHA-1)</option>
+                <option value="sha1">SHA1 (SHA-1)</option>
+                <option value="md5">MD5</option>
             </select>
+            <div
+                v-if="['md5', 'sha', 'sha1'].includes(monitor.config.snmpAuthProtocol)"
+                class="alert alert-warning"
+                role="alert"
+            >
+                {{ $t("snmpLegacyAuthWarning") }}
+            </div>
             <label class="form-label">{{ $t("snmpAuthPassphrase") }}</label>
             <HiddenInput
                 v-model="monitor.config.snmpAuthPassphrase"
@@ -64,7 +74,8 @@
             <template v-if="monitor.config.snmpSecurityLevel === 'authPriv'">
                 <label for="snmp-priv" class="form-label">{{ $t("snmpPrivProtocol") }}</label>
                 <select id="snmp-priv" v-model="monitor.config.snmpPrivProtocol" class="form-select mb-3">
-                    <option value="aes">AES-128</option>
+                    <option value="aes">AES (AES-128)</option>
+                    <option value="aes128">AES-128</option>
                     <option value="aes256b">AES-256 (Blumenthal)</option>
                 </select>
                 <label class="form-label">{{ $t("snmpPrivPassphrase") }}</label>

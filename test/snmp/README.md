@@ -4,9 +4,11 @@ Choose SNMP in the monitor editor. Enter the agent hostname, a numeric OID and t
 
 | Transport | Security model | What to enter |
 | --- | --- | --- |
-| UDP, usually 161 | USM | Username and level. For authNoPriv add SHA-256 or SHA-512 and an authentication passphrase. For authPriv also provide AES-128 or AES-256 Blumenthal and a privacy passphrase. |
+| UDP, usually 161 | USM | Username and level. For authNoPriv choose an authentication protocol and passphrase. Prefer SHA-256 or SHA-512. For authPriv also provide AES-128 or AES-256 Blumenthal and a privacy passphrase. |
 | TCP, usually 161 | USM | Same fields. The server also needs a native client. Match the agent's AES key extension method. |
 | TLS over TCP, usually 10161 | TSM | Client certificate, unencrypted client private key and pinned agent leaf certificate in PEM format. The agent must map the client certificate to a read-only security name and authorize the OID. Renew the pin when the agent certificate changes. |
+
+For older devices, **SHA** and **SHA1** select the same HMAC-SHA-1-96 protocol. **AES** and **AES-128** select the same AES-128-CFB privacy protocol. Selecting MD5, SHA or SHA1 displays a warning. Prefer SHA-256 or SHA-512 when supported. A failed poll never retries with a weaker algorithm. See [RFC 7860](https://www.rfc-editor.org/rfc/rfc7860.html) and [RFC 3826](https://www.rfc-editor.org/rfc/rfc3826.html).
 
 Blumenthal describes the AES-256 key extension. SHA-256 and SHA-512 are separate authentication choices. TLS uses certificate-based transport security as described in [RFC 6353](https://www.rfc-editor.org/rfc/rfc6353) and [RFC 9456](https://www.rfc-editor.org/rfc/rfc9456). Switching to TLS replaces USM for that monitor. There is no automatic fallback.
 

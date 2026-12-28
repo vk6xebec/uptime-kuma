@@ -26,6 +26,10 @@ createUser test256 SHA-256 demoAuth256 AES-256 demoPriv256
 createUser test512 SHA-512 demoAuth512 AES-256 demoPriv512
 rouser test256 priv
 rouser test512 priv
+createUser oldSha SHA fixtureAuth AES fixturePriv
+createUser oldMd5 MD5 fixtureAuth AES fixturePriv
+rouser oldSha priv
+rouser oldMd5 priv
 [snmp] localCert agent
 [snmp] trustCert manager
 certSecName 10 manager --cn

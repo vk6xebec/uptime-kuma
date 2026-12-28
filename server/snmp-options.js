@@ -57,17 +57,17 @@ function getSnmpOptions(monitor) {
     }
     const user = { name, level: snmp.SecurityLevel[level] };
     if (level !== "noAuthNoPriv") {
-        if (!["sha256", "sha512"].includes(auth)) {
-            throw new Error("Select SHA-256 or SHA-512 for SNMPv3 authentication");
+        if (!["sha256", "sha512", "sha", "sha1", "md5"].includes(auth)) {
+            throw new Error("Unsupported SNMPv3 authentication protocol");
         }
-        user.authProtocol = snmp.AuthProtocols[auth];
+        user.authProtocol = snmp.AuthProtocols[auth === "sha1" ? "sha" : auth];
         user.authKey = passphrase(snmpAuthPassphrase, "authentication", transport);
     }
     if (level === "authPriv") {
-        if (!["aes", "aes256b"].includes(privacy)) {
+        if (!["aes", "aes128", "aes256b"].includes(privacy)) {
             throw new Error("Select AES-128 or AES-256 (Blumenthal) for SNMPv3 privacy");
         }
-        user.privProtocol = snmp.PrivProtocols[privacy];
+        user.privProtocol = snmp.PrivProtocols[privacy === "aes128" ? "aes" : privacy];
         user.privKey = passphrase(snmpPrivPassphrase, "privacy", transport);
     }
     return { transport, user };

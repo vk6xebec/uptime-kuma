@@ -8,6 +8,12 @@ const { promisify } = require("node:util");
 const snmp = require("net-snmp");
 
 const run = promisify(execFile);
+const authNames = new Map([
+    [snmp.AuthProtocols.sha256, "SHA-256"],
+    [snmp.AuthProtocols.sha512, "SHA-512"],
+    [snmp.AuthProtocols.sha, "SHA"],
+    [snmp.AuthProtocols.md5, "MD5"],
+]);
 
 /**
  * Use the native Net-SNMP client for stream framing and certificate-based TSM.
@@ -45,7 +51,7 @@ async function getStreamValue(monitor, options) {
         } else {
             args.push("-l", snmp.SecurityLevel[user.level], "-u", user.name);
             if (user.authKey) {
-                args.push("-a", user.authProtocol === snmp.AuthProtocols.sha512 ? "SHA-512" : "SHA-256");
+                args.push("-a", authNames.get(user.authProtocol));
                 let config = `defAuthPassphrase ${user.authKey}\n`;
                 if (user.privKey) {
                     args.push("-x", user.privProtocol === snmp.PrivProtocols.aes256b ? "AES-256" : "AES");

@@ -100,6 +100,16 @@ async function run() {
         config.snmpAuthPassphrase = "demoAuth256";
         await poll(transport + " authNoPriv");
         config.snmpSecurityLevel = "authPriv";
+        config.snmpAuthPassphrase = "fixtureAuth";
+        config.snmpPrivPassphrase = "fixturePriv";
+        for (const auth of ["sha", "sha1", "md5"]) {
+            monitor.snmp_v3_username = auth === "md5" ? "oldMd5" : "oldSha";
+            config.snmpAuthProtocol = auth;
+            for (const privacy of ["aes", "aes128"]) {
+                config.snmpPrivProtocol = privacy;
+                await poll(transport + " " + auth + " " + privacy);
+            }
+        }
         config.snmpPrivProtocol = "aes256b";
         for (const sha of [256, 512]) {
             config.snmpAuthProtocol = "sha" + sha;

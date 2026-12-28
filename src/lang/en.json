@@ -1277,6 +1277,7 @@
     "snmpClientCertificate": "Client certificate (PEM)",
     "snmpClientKey": "Client private key (unencrypted PEM)",
     "snmpSecurityLevel": "Security level",
+    "snmpLegacyAuthWarning": "MD5 and SHA-1 (SHA or SHA1) are considered insecure for new deployments. Choose SHA-256 or SHA-512 if your device supports it.",
     "snmpAuthProtocol": "Authentication protocol",
     "snmpAuthPassphrase": "Authentication passphrase",
     "snmpPrivProtocol": "Privacy protocol",
