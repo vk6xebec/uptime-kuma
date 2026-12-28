@@ -295,8 +295,8 @@
                                     >
                                         <option value="udp">UDP (USM)</option>
                                         <option value="tcp">TCP (USM)</option>
-                                        <option value="tlstcp">TLS 1.3 (TSM)</option>
-                                        <option value="dtlsudp">DTLS 1.3 (TSM)</option>
+                                        <option value="tlstcp">TLS 1.3 / 1.2 (TSM)</option>
+                                        <option value="dtlsudp">DTLS 1.3 / 1.2 (TSM)</option>
                                     </select>
                                     <label for="snmp-down-oid" class="form-label">{{ $t("snmpDownOid") }}</label>
                                     <input

@@ -74,17 +74,18 @@ receiver identity agent follows.
 authUser execute -s tsm manager priv
 ```
 
-Enforce TLSv1.3 or DTLSv1.3 in the receiver and sender SSL configuration.
-See the isolated `OPENSSL_CONF` profiles in the test script. Verify that
-1.2 cannot connect before enabling the handler. Kuma can check the transport
+Prefer TLS 1.3 over TCP and DTLS 1.3 over UDP. Allow version 1.2 on
+both transports for older devices. Verify both certificate directions before enabling the
+handler. See the isolated `OPENSSL_CONF` profiles in the test script.
+Kuma can check the transport
 label only. Certificate transport uses negotiated cipher suites. The USM
 authentication and privacy choices apply to the UDP and TCP profiles.
 
 **Hybrid key exchange is preferred when available.** Leave the
 [OpenSSL group defaults](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/)
 in place on compatible Net-SNMP peers. These allow X25519MLKEM768 with
-hybrid-capable peers and classical X25519 with older peers, while keeping
-TLS or DTLS at version 1.3. Both peers and their cryptographic policies
+hybrid-capable peers and classical X25519 with older peers, when using
+TLS or DTLS 1.3. Both peers and their cryptographic policies
 affect the selection. Verify the negotiated group at the receiver. The
 cipher suite alone cannot confirm hybrid key exchange.
 

@@ -56,7 +56,8 @@ EOF
 authUser execute -s tsm manager priv
 EOF
         version=TLSv1.3
-        if [[ $transport == dtlsudp ]]; then version=DTLSv1.3; fi
+        minimum=TLSv1.2
+        if [[ $transport == dtlsudp ]]; then version=DTLSv1.3; minimum=DTLSv1.2; fi
         cat > openssl.cnf <<EOF
 openssl_conf=init
 config_diagnostics=1
@@ -65,7 +66,7 @@ ssl_conf=ssl
 [ssl]
 system_default=policy
 [policy]
-MinProtocol=$version
+MinProtocol=$minimum
 MaxProtocol=$version
 EOF
         export OPENSSL_CONF=$dir/openssl.cnf
@@ -124,14 +125,9 @@ if [[ $transport == tlstcp || $transport == dtlsudp ]]; then
     probe 3 || true
     grep -F "Protocol version: $version" version3.log || { tail -5 version3.log; exit 1; }
     grep -F "Verification: OK" version3.log
-    if probe 2 || grep -q "CONNECTION ESTABLISHED" version2.log; then
-        echo "Older protocol accepted" >&2
-        exit 1
-    fi
-    if grep -Eqi "unknown option|unknown flag|unrecognized option|no protocols available" version2.log; then
-        echo "Cannot test protocol downgrade with this client" >&2
-        exit 1
-    fi
+    probe 2 || true
+    grep -F "Protocol version: $minimum" version2.log
+    grep -F "Verification: OK" version2.log
     kill -0 "$receiver"
-    echo "PASS $family 1.2 did not negotiate"
+    echo "PASS authenticated $minimum compatibility"
 fi
