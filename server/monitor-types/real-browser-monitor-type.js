@@ -279,7 +279,12 @@ class RealBrowserMonitorType extends MonitorType {
 
             if (res.status() >= 200 && res.status() < 400) {
                 heartbeat.status = UP;
-                heartbeat.msg = res.status();
+                const protocol = await page.evaluate(
+                    () => performance.getEntriesByType("navigation")[0]?.nextHopProtocol
+                );
+                heartbeat.msg = ["h3", "h2", "http/1.1"].includes(protocol)
+                    ? res.status() + " (" + protocol + ")"
+                    : res.status();
 
                 const timing = res.request().timing();
                 heartbeat.ping = timing.responseEnd;

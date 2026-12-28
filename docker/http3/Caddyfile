@@ -1,0 +1,16 @@
+{
+    servers {
+        protocols h1 h2 h3
+    }
+}
+
+{$KUMA_SITE} {
+    @public {
+        method GET
+        path /status /status/* /status-page /api/status-page/*
+        not header Authorization *
+        not header Cookie *
+    }
+    encode @public zstd gzip
+    reverse_proxy {$KUMA_UPSTREAM}
+}

@@ -653,6 +653,7 @@ export const TYPES_WITH_DOMAIN_EXPIRY_SUPPORT_VIA_FIELD = {
     http: "url",
     keyword: "url",
     "json-query": "url",
+    http3: "url",
     "real-browser": "url",
     "websocket-upgrade": "url",
     port: "hostname",

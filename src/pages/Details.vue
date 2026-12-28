@@ -31,6 +31,7 @@
                         monitor.type === 'http' ||
                         monitor.type === 'keyword' ||
                         monitor.type === 'json-query' ||
+                        monitor.type === 'http3' ||
                         monitor.type === 'real-browser' ||
                         monitor.type === 'websocket-upgrade'
                     "
@@ -298,6 +299,16 @@
                 <div v-if="showCertInfoBox" class="shadow-box big-padding text-center">
                     <div class="row">
                         <div class="col">
+                            <dl v-if="tlsInfo.protocol" class="row text-start">
+                                <dt class="col-sm-4">TLS</dt>
+                                <dd class="col-sm-8">{{ tlsInfo.protocol }}</dd>
+                                <dt class="col-sm-4">{{ $t("tlsCipher") }}</dt>
+                                <dd class="col-sm-8 text-break">{{ tlsInfo.cipher || "-" }}</dd>
+                                <dt class="col-sm-4">{{ $t("tlsGroup") }}</dt>
+                                <dd class="col-sm-8">{{ tlsInfo.group || "-" }}</dd>
+                                <dt class="col-sm-4">ALPN</dt>
+                                <dd class="col-sm-8">{{ tlsInfo.alpn || "-" }}</dd>
+                            </dl>
                             <certificate-info :certInfo="tlsInfo.certInfo" :valid="tlsInfo.valid" />
                         </div>
                     </div>

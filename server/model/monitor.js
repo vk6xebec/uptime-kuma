@@ -60,6 +60,7 @@ const { updatePrometheusStats } = require("../prometheus-monitor");
 // Last time certificate/domain info was sent to a client, per monitor
 const lastInfoSent = new Map();
 const INFO_REFRESH_INTERVAL_MS = 60 * 1000;
+const { request: requestHttp } = require("../http-response");
 const https = require("https");
 const http = require("http");
 const zlib = require("node:zlib");
@@ -1238,28 +1239,26 @@ class Monitor extends BeanModel {
      */
     async makeAxiosRequest(options, finalCall = false) {
         try {
-            let res;
             if (this.auth_method === "ntlm") {
                 options.httpsAgent.keepAlive = true;
                 options.httpAgent.keepAlive = true;
 
-                res = await httpNtlm(options, {
-                    username: this.basic_auth_user,
-                    password: this.basic_auth_pass,
-                    domain: this.authDomain,
-                    workstation: this.authWorkstation ? this.authWorkstation : undefined,
-                });
-            } else {
-                res = await axios.request(options);
+                return await requestHttp(options, (config) =>
+                    httpNtlm(config, {
+                        username: this.basic_auth_user,
+                        password: this.basic_auth_pass,
+                        domain: this.authDomain,
+                        workstation: this.authWorkstation ? this.authWorkstation : undefined,
+                    })
+                );
             }
-
-            return res;
+            return await requestHttp(options);
         } catch (error) {
             /**
              * Make a single attempt to obtain an new access token in the event that
              * the recent api request failed for authentication purposes
              */
-            if (this.auth_method === "oauth2-cc" && error.response.status === 401 && !finalCall) {
+            if (this.auth_method === "oauth2-cc" && error.response?.status === 401 && !finalCall) {
                 this.oauthAccessToken = await this.makeOidcTokenClientCredentialsRequest();
                 let oauth2AuthHeader = {
                     Authorization: this.oauthAccessToken.token_type + " " + this.oauthAccessToken.access_token,
