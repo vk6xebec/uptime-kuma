@@ -756,7 +756,7 @@
                             </div>
 
                             <!-- SNMP Monitor Type -->
-                            <div v-if="monitor.type === 'snmp'" class="my-3">
+                            <div v-if="monitor.type === 'snmp' && monitor.snmpVersion !== '3'" class="my-3">
                                 <label for="snmp_community_string" class="form-label">
                                     {{ $t("Community String") }}
                                 </label>
@@ -793,26 +793,18 @@
 
                             <div v-if="monitor.type === 'snmp'" class="my-3">
                                 <label for="snmp_version" class="form-label">{{ $t("SNMP Version") }}</label>
-                                <select id="snmp_version" v-model="monitor.snmpVersion" class="form-select">
+                                <select
+                                    id="snmp_version"
+                                    v-model="monitor.snmpVersion"
+                                    class="form-select"
+                                    @change="monitor.config.snmpSecurityLevel ??= 'authPriv'"
+                                >
                                     <option value="1">SNMPv1</option>
                                     <option value="2c">SNMPv2c</option>
                                     <option value="3">SNMPv3</option>
                                 </select>
                             </div>
-                            <div v-if="monitor.type === 'snmp' && monitor.snmpVersion === '3'" class="my-3">
-                                <label for="snmp_v3_username" class="form-label">
-                                    {{ $t("snmpV3Username") }}
-                                </label>
-
-                                <input
-                                    id="snmp_v3_username"
-                                    v-model="monitor.snmpV3Username"
-                                    type="text"
-                                    class="form-control"
-                                    placeholder="SNMPv3 username"
-                                    required
-                                />
-                            </div>
+                            <SnmpV3 v-if="monitor.type === 'snmp' && monitor.snmpVersion === '3'" v-model="monitor" />
 
                             <div v-if="monitor.type === 'smtp'" class="my-3">
                                 <label for="smtp_security" class="form-label">{{ $t("SMTP Security") }}</label>
@@ -3298,6 +3290,7 @@ import {
 import { timeDurationFormatter } from "../util-frontend";
 import isFQDN from "validator/lib/isFQDN";
 import isIP from "validator/lib/isIP";
+import SnmpV3 from "../components/SnmpV3.vue";
 import HiddenInput from "../components/HiddenInput.vue";
 import EditMonitorConditions from "../components/EditMonitorConditions.vue";
 
@@ -3384,6 +3377,7 @@ const monitorDefaults = {
 export default {
     components: {
         HiddenInput,
+        SnmpV3,
         ActionSelect,
         ProxyDialog,
         CopyableInput,
@@ -4075,6 +4069,7 @@ message HealthCheckResponse {
             if (this.isAdd) {
                 this.monitor = {
                     ...monitorDefaults,
+                    config: {},
                     ping_count: 3,
                     ping_numeric: true,
                     packetSize: 56,
